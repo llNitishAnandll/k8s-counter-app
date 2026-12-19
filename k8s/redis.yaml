@@ -1,10 +1,24 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+spec:
+  accessModes:
+    - ReadWriteOnce            # one node at a time can write to it (fine for 1 Redis)
+  resources:
+    requests:
+      storage: 1Gi             # how much space
+---
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
 
 spec:
-  replicas: 1                     # ONE Redis (it's a database, not stateless)
+  replicas: 1
+  strategy:
+    type: Recreate              # ONE Redis (it's a database, not stateless)
   selector:
     matchLabels:
       app: redis                  # ① must match ②
@@ -19,11 +33,34 @@ spec:
         - name: redis
           image: redis:7-alpine
           args: ["redis-server", "--appendonly", "yes"]   # same as your Compose "command"
-          
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+
           ports:
             - containerPort: 6379
+
           readinessProbe:
             exec:                                 # this time: RUN a command, not an HTTP check
               command: ["redis-cli", "ping"]      # same test as your Compose healthcheck
             initialDelaySeconds: 3
             periodSeconds: 5
+
+      volumes:
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: redis-data
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis                     # ← THIS name becomes the DNS name "redis"
+spec:
+  type: ClusterIP                 # inside the cluster only (Redis stays hidden)
+  selector:
+    app: redis                    # send to pods labelled app=redis
+  ports:
+    - port: 6379
+      targetPort: 6379
