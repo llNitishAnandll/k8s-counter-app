@@ -2,11 +2,13 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
+
 spec:
   replicas: 2                          # 2 copies; stateless, so scaling is easy
   selector:
     matchLabels:
       app: web
+ 
   template:
     metadata:
       labels:
@@ -17,16 +19,18 @@ spec:
         - name: web
           image: counter-web:1.0       # YOUR image (loaded into minikube)
           imagePullPolicy: IfNotPresent    # use the local copy, don't try Docker Hub
+
           ports:
             - containerPort: 8000      # app.py listens on 8000
-          env:                         # like "environment:" in Compose
-            - name: REDIS_HOST
-              value: redis             # the Redis Service's name from Step 1
-            - name: APP_VERSION
-              value: k8s
+
+          envFrom:
+            - configMapRef:
+                name: web-config
+
           readinessProbe:
             tcpSocket:                 # just checks "is something listening on 8000?"
               port: 8000
+
             initialDelaySeconds: 3
             periodSeconds: 5
 ---

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  REDIS_HOST: "redis"          # each key becomes an env var with this name
+  APP_VERSION: "configmap"
