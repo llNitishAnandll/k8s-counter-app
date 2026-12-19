@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+
+spec:
+  replicas: 1                     # ONE Redis (it's a database, not stateless)
+  selector:
+    matchLabels:
+      app: redis                  # ① must match ②
+
+  template:
+    metadata:
+      labels:
+        app: redis                # ②
+
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--appendonly", "yes"]   # same as your Compose "command"
+          
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:                                 # this time: RUN a command, not an HTTP check
+              command: ["redis-cli", "ping"]      # same test as your Compose healthcheck
+            initialDelaySeconds: 3
+            periodSeconds: 5
